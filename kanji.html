@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kanji Dojo Ultimate</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #020617;
+  color: white;
+  text-align: center;
+}
+
+.container {
+  padding: 15px;
+}
+
+input, button {
+  padding: 10px;
+  margin: 5px;
+  border-radius: 8px;
+  border: none;
+}
+
+button {
+  background: #22c55e;
+  color: white;
+  cursor: pointer;
+}
+
+.card {
+  background: #1e293b;
+  padding: 10px;
+  margin: 5px;
+  border-radius: 10px;
+}
+
+.progress {
+  width: 90%;
+  background: #334155;
+  margin: 10px auto;
+  border-radius: 10px;
+}
+
+.bar {
+  height: 20px;
+  background: #22c55e;
+  border-radius: 10px;
+}
+
+.danger {
+  background: red;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h1>🏯 Kanji Dojo Ultimate</h1>
+
+  <input id="kanji" placeholder="Kanji">
+  <input id="arti" placeholder="Arti">
+  <input id="contoh" placeholder="Contoh kata">
+  <br>
+  <button onclick="tambah()">Setor</button>
+
+  <h2>🔥 Streak: <span id="streak"></span></h2>
+  <h3>📊 Total: <span id="total"></span></h3>
+
+  <div class="progress">
+    <div id="bar" class="bar"></div>
+  </div>
+
+  <button onclick="quizMC()">Quiz Pilihan</button>
+  <button onclick="quizInput()">Quiz Ketik</button>
+  <button onclick="exportData()">Export</button>
+  <button onclick="importData()">Import</button>
+
+  <h2>📘 Data</h2>
+  <div id="list"></div>
+
+  <h2>🧠 Quiz Area</h2>
+  <div id="quizBox"></div>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("data")) || [];
+let streak = parseInt(localStorage.getItem("streak")) || 0;
+let lastDate = localStorage.getItem("lastDate") || "";
+let today = new Date().toLocaleDateString();
+let todayCount = parseInt(localStorage.getItem("todayCount")) || 0;
+
+if (lastDate !== today) {
+  todayCount = 0;
+}
+
+function tambah(){
+  let k = kanji.value;
+  let a = arti.value;
+  let c = contoh.value;
+
+  if(!k) return alert("Isi kanji!");
+
+  data.push({k,a,c});
+  localStorage.setItem("data", JSON.stringify(data));
+
+  todayCount++;
+  localStorage.setItem("todayCount", todayCount);
+
+  if(lastDate !== today){
+    streak++;
+    localStorage.setItem("streak", streak);
+    localStorage.setItem("lastDate", today);
+  }
+
+  tampil();
+}
+
+function tampil(){
+  list.innerHTML="";
+  data.slice().reverse().forEach((d,i)=>{
+    list.innerHTML += `
+    <div class="card">
+      <b>${d.k}</b> - ${d.a}<br>${d.c}
+      <br><button class="danger" onclick="hapus(${i})">hapus</button>
+    </div>`;
+  });
+
+  total.innerText = data.length;
+  streakEl = document.getElementById("streak");
+  streakEl.innerText = streak;
+
+  bar.style.width = Math.min((todayCount/10)*100,100)+"%";
+}
+
+function hapus(i){
+  data.splice(i,1);
+  localStorage.setItem("data", JSON.stringify(data));
+  tampil();
+}
+
+function quizMC(){
+  if(data.length < 4) return alert("Minimal 4 data!");
+
+  let q = data[Math.floor(Math.random()*data.length)];
+  let pilihan = [q.a];
+
+  while(pilihan.length<4){
+    let r = data[Math.floor(Math.random()*data.length)].a;
+    if(!pilihan.includes(r)) pilihan.push(r);
+  }
+
+  pilihan.sort(()=>Math.random()-0.5);
+
+  quizBox.innerHTML = `<h3>${q.k}</h3>`;
+  pilihan.forEach(p=>{
+    quizBox.innerHTML += `<button onclick="cek('${p}','${q.a}')">${p}</button><br>`;
+  });
+}
+
+function quizInput(){
+  let q = data[Math.floor(Math.random()*data.length)];
+  let jawaban = prompt("Arti dari: " + q.k);
+
+  if(jawaban === q.a) alert("Benar 🎉");
+  else alert("Salah ❌ Jawaban: " + q.a);
+}
+
+function cek(j,b){
+  if(j===b) alert("Benar 🎉");
+  else alert("Salah ❌ Jawaban: "+b);
+}
+
+function exportData(){
+  let blob = new Blob([JSON.stringify(data)], {type:"application/json"});
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "kanji.json";
+  a.click();
+}
+
+function importData(){
+  let input = document.createElement("input");
+  input.type="file";
+  input.onchange = e=>{
+    let reader = new FileReader();
+    reader.onload = ()=>{
+      data = JSON.parse(reader.result);
+      localStorage.setItem("data", JSON.stringify(data));
+      tampil();
+    };
+    reader.readAsText(e.target.files[0]);
+  };
+  input.click();
+}
+
+tampil();
+</script>
+</body>
+</html>
